@@ -1,0 +1,667 @@
+# Market Situation Awareness Dashboard - Indicators Configuration
+# 指标配置文件：定义所有七大模块的指标
+
+# =============================================================================
+# 模块1：流动性与信用 (Liquidity & Credit)
+# The Engine - 市场的燃料
+# =============================================================================
+liquidity:
+  name: "流动性与信用"
+  name_en: "Liquidity & Credit"
+  icon: "💧"
+  description: "没有钱，市场哪儿也去不了。这是最底层的物理定律。"
+
+  indicators:
+    fed_net_liquidity:
+      name: "Fed净流动性"
+      name_en: "Fed Net Liquidity"
+      source: "fred"
+      calculation: "WALCL - WTREGEN - RRPONTSYD"
+      components:
+        - code: "WALCL"
+          name: "Fed Total Assets"
+        - code: "WTREGEN"
+          name: "Treasury General Account"
+        - code: "RRPONTSYD"
+          name: "Reverse Repo"
+      direction: "positive"  # 正向：越高越好
+      weight: 0.20
+      unit: "trillion"
+      interpretation: "最有效的宏观指标，标普涨但净流动性跌='无油之车'"
+
+    bank_reserves:
+      name: "银行准备金"
+      name_en: "Bank Reserves"
+      source: "fred"
+      code: "WRESBAL"
+      direction: "positive"
+      weight: 0.10
+      unit: "billion"
+      interpretation: "银行体系流动性"
+
+    reverse_repo:
+      name: "逆回购余额"
+      name_en: "Reverse Repo Balance"
+      source: "fred"
+      code: "RRPONTSYD"
+      direction: "negative"  # 负向：越高越差
+      weight: 0.10
+      unit: "billion"
+      interpretation: "资金淤积在Fed"
+
+    tga_balance:
+      name: "财政部TGA"
+      name_en: "Treasury TGA"
+      source: "fred"
+      code: "WTREGEN"
+      direction: "negative"
+      weight: 0.10
+      unit: "billion"
+      interpretation: "财政部抽水压力"
+
+    credit_spread:
+      name: "信用利差"
+      name_en: "Credit Spread"
+      source: "yahoo"
+      calculation: "HYG_yield - LQD_yield"
+      components:
+        - ticker: "HYG"
+          name: "High Yield Bond ETF"
+        - ticker: "LQD"
+          name: "Investment Grade Bond ETF"
+      direction: "negative"
+      weight: 0.15
+      unit: "bps"
+      interpretation: "利差走阔=债市资金在逃跑，股市崩盘往往滞后于债市"
+
+    real_rate:
+      name: "实际利率"
+      name_en: "Real Interest Rate"
+      source: "fred"
+      code: "DFII10"
+      direction: "negative"
+      weight: 0.15
+      unit: "percent"
+      interpretation: "科技股(Growth)的天敌"
+
+    yield_curve:
+      name: "收益率曲线"
+      name_en: "Yield Curve (10Y-3M)"
+      source: "yahoo"
+      calculation: "^TNX - ^IRX"
+      components:
+        - ticker: "^TNX"
+          name: "10Y Treasury Yield"
+        - ticker: "^IRX"
+          name: "3M Treasury Yield"
+      direction: "positive"
+      weight: 0.10
+      unit: "percent"
+      interpretation: "倒挂后重新变陡(Re-steepening)是危机爆发点"
+
+    sofr_effr_spread:
+      name: "SOFR-EFFR利差"
+      name_en: "SOFR-EFFR Spread"
+      source: "fred"
+      calculation: "SOFR - EFFR"
+      components:
+        - code: "SOFR"
+          name: "Secured Overnight Financing Rate"
+        - code: "EFFR"
+          name: "Effective Federal Funds Rate"
+      direction: "negative"
+      weight: 0.10
+      unit: "bps"
+      interpretation: "资金紧张度"
+
+# =============================================================================
+# 模块2：市场结构与微观特征 (Market Structure)
+# The Mechanics - 市场的骨架
+# =============================================================================
+structure:
+  name: "市场结构"
+  name_en: "Market Structure"
+  icon: "🔧"
+  description: "量化与金工的领域，普通散户看不见。"
+
+  indicators:
+    gex:
+      name: "GEX (伽马敞口)"
+      name_en: "Gamma Exposure"
+      source: "external"
+      data_file: "gex_dix.csv"
+      direction: "context"  # 视情况而定
+      weight: 0.25
+      unit: "billion"
+      interpretation: "正Gamma=震荡市，负Gamma=暴涨暴跌"
+      thresholds:
+        positive_high: 5.0  # 强正Gamma
+        positive_low: 0.0
+        negative_high: 0.0
+        negative_low: -3.0  # 强负Gamma
+
+    dix:
+      name: "DIX (暗池指数)"
+      name_en: "Dark Index"
+      source: "external"
+      data_file: "gex_dix.csv"
+      direction: "positive"
+      weight: 0.25
+      unit: "percent"
+      interpretation: "S&P↓ + DIX↑ = 机构悄悄吸筹（背离买点）"
+      thresholds:
+        bullish: 45.0  # DIX > 45% 看涨
+        bearish: 40.0  # DIX < 40% 看跌
+
+    vix_term_structure:
+      name: "VIX期限结构"
+      name_en: "VIX Term Structure"
+      source: "yahoo"
+      calculation: "VIX3M / VIX"
+      components:
+        - ticker: "^VIX3M"
+          name: "3-Month VIX"
+        - ticker: "^VIX"
+          name: "VIX"
+      direction: "positive"
+      weight: 0.20
+      unit: "ratio"
+      interpretation: "正常是升水(>1)，倒挂(<1)=极度危险"
+      thresholds:
+        normal: 1.05
+        warning: 1.00
+        danger: 0.95
+
+    put_call_ratio:
+      name: "Put/Call Ratio"
+      name_en: "Put/Call Ratio"
+      source: "external"
+      data_url: "https://www.cboe.com/market_statistics/"
+      direction: "negative"  # 作为反向指标
+      weight: 0.15
+      unit: "ratio"
+      interpretation: "极端值是反向指标"
+      thresholds:
+        extreme_fear: 1.2   # 极度恐慌，反向看涨
+        fear: 1.0
+        neutral: 0.8
+        greed: 0.6
+
+    vix_level:
+      name: "VIX绝对值"
+      name_en: "VIX Level"
+      source: "yahoo"
+      ticker: "^VIX"
+      direction: "negative"
+      weight: 0.15
+      unit: "points"
+      interpretation: "恐慌程度"
+      thresholds:
+        low: 15
+        normal: 20
+        elevated: 25
+        high: 30
+        extreme: 40
+
+# =============================================================================
+# 模块3：市场广度 (Market Breadth)
+# The Truth - 市场的真实度
+# =============================================================================
+breadth:
+  name: "市场广度"
+  name_en: "Market Breadth"
+  icon: "📈"
+  description: "指数可以骗人（比如只有NVDA在涨），但广度指标不会骗人。"
+
+  indicators:
+    pct_above_50ma:
+      name: "50MA上方股票%"
+      name_en: "% Above 50-Day MA"
+      source: "external"
+      data_url: "https://finviz.com/groups.ashx?g=sector&v=210"
+      direction: "positive"
+      weight: 0.20
+      unit: "percent"
+      interpretation: "指数新高但此指标下降=顶背离"
+      thresholds:
+        strong: 70
+        healthy: 50
+        weak: 30
+
+    pct_above_200ma:
+      name: "200MA上方股票%"
+      name_en: "% Above 200-Day MA"
+      source: "external"
+      data_url: "https://finviz.com/groups.ashx?g=sector&v=210"
+      direction: "positive"
+      weight: 0.15
+      unit: "percent"
+      interpretation: "中期趋势健康度"
+      thresholds:
+        strong: 65
+        healthy: 50
+        weak: 35
+
+    new_high_low:
+      name: "新高-新低差"
+      name_en: "New Highs - New Lows"
+      source: "external"
+      direction: "positive"
+      weight: 0.20
+      unit: "count"
+      interpretation: "最纯粹的趋势确认指标"
+
+    mcclellan_oscillator:
+      name: "McClellan Oscillator"
+      name_en: "McClellan Oscillator"
+      source: "external"
+      direction: "positive"
+      weight: 0.15
+      unit: "points"
+      interpretation: "基于涨跌家数的动量，捕捉短期超卖反弹"
+      thresholds:
+        overbought: 100
+        neutral: 0
+        oversold: -100
+        extreme_oversold: -150
+
+    spy_rsp_ratio:
+      name: "SPY/RSP比率"
+      name_en: "SPY/RSP Ratio"
+      source: "yahoo"
+      calculation: "SPY / RSP"
+      components:
+        - ticker: "SPY"
+          name: "S&P 500 ETF"
+        - ticker: "RSP"
+          name: "Equal Weight S&P 500 ETF"
+      direction: "negative"  # 比率高=头部集中，不健康
+      weight: 0.15
+      unit: "ratio"
+      interpretation: "头部集中度，比率高=少数龙头撑场"
+
+    iwm_spy_ratio:
+      name: "IWM/SPY比率"
+      name_en: "IWM/SPY Ratio"
+      source: "yahoo"
+      calculation: "IWM / SPY"
+      components:
+        - ticker: "IWM"
+          name: "Russell 2000 ETF"
+        - ticker: "SPY"
+          name: "S&P 500 ETF"
+      direction: "positive"  # 小盘强=风险偏好高
+      weight: 0.15
+      unit: "ratio"
+      interpretation: "小盘vs大盘，小盘强=风险偏好高"
+
+# =============================================================================
+# 模块4：跨资产金丝雀 (Cross-Asset Canaries)
+# Leading Indicators - 领先指标
+# =============================================================================
+canaries:
+  name: "跨资产金丝雀"
+  name_en: "Cross-Asset Canaries"
+  icon: "🦅"
+  description: "股市往往是最后反应的，其他资产更敏感。"
+
+  indicators:
+    copper_gold_ratio:
+      name: "铜金比"
+      name_en: "Copper/Gold Ratio"
+      source: "yahoo"
+      calculation: "HG=F / GC=F"
+      components:
+        - ticker: "HG=F"
+          name: "Copper Futures"
+        - ticker: "GC=F"
+          name: "Gold Futures"
+      direction: "positive"
+      weight: 0.20
+      unit: "ratio"
+      interpretation: "与10Y收益率高度正相关，背离必有一个在说谎"
+
+    audjpy:
+      name: "澳元/日元"
+      name_en: "AUD/JPY"
+      source: "yahoo"
+      ticker: "AUDJPY=X"
+      direction: "positive"
+      weight: 0.20
+      unit: "rate"
+      interpretation: "全球风险偏好晴雨表，汇率涨=美股大概率安全"
+
+    btc_ndx_ratio:
+      name: "BTC/NDX"
+      name_en: "BTC/Nasdaq Ratio"
+      source: "yahoo"
+      calculation: "BTC-USD / QQQ"
+      components:
+        - ticker: "BTC-USD"
+          name: "Bitcoin"
+        - ticker: "QQQ"
+          name: "Nasdaq 100 ETF"
+      direction: "positive"
+      weight: 0.15
+      unit: "ratio"
+      interpretation: "最投机资产vs科技股，BTC先跌→纳指随后"
+
+    dxy:
+      name: "美元指数"
+      name_en: "US Dollar Index"
+      source: "yahoo"
+      ticker: "DX-Y.NYB"
+      direction: "negative"
+      weight: 0.15
+      unit: "index"
+      interpretation: "美元强=新兴市场压力"
+
+    gold:
+      name: "黄金"
+      name_en: "Gold"
+      source: "yahoo"
+      ticker: "GC=F"
+      direction: "negative"  # 避险需求上升=风险偏好下降
+      weight: 0.10
+      unit: "usd"
+      interpretation: "避险需求"
+
+    crude_oil:
+      name: "原油"
+      name_en: "Crude Oil"
+      source: "yahoo"
+      ticker: "CL=F"
+      direction: "positive"
+      weight: 0.10
+      unit: "usd"
+      interpretation: "经济活动预期"
+
+    hyg:
+      name: "高收益债ETF"
+      name_en: "High Yield Bond ETF"
+      source: "yahoo"
+      ticker: "HYG"
+      direction: "positive"
+      weight: 0.10
+      unit: "usd"
+      interpretation: "风险偏好代理"
+
+# =============================================================================
+# 模块5：估值锚点 (Valuation Anchor)
+# The Gravity - 价格贵不贵
+# =============================================================================
+valuation:
+  name: "估值锚点"
+  name_en: "Valuation Anchor"
+  icon: "⚖️"
+  description: "长期来看，估值是地心引力。"
+
+  indicators:
+    equity_risk_premium:
+      name: "股权风险溢价(ERP)"
+      name_en: "Equity Risk Premium"
+      source: "calculated"
+      calculation: "(1 / PE) - US10Y"
+      direction: "positive"
+      weight: 0.30
+      unit: "percent"
+      interpretation: "现在约0%，美股相对债券无吸引力"
+      thresholds:
+        attractive: 3.0   # ERP > 3% 很有吸引力
+        fair: 2.0
+        expensive: 1.0
+        bubble: 0.0       # ERP < 0% 泡沫
+
+    cape_ratio:
+      name: "Shiller CAPE"
+      name_en: "Shiller CAPE Ratio"
+      source: "external"
+      data_url: "https://www.multpl.com/shiller-pe"
+      direction: "negative"
+      weight: 0.20
+      unit: "ratio"
+      interpretation: "周期调整市盈率，长期估值锚"
+      thresholds:
+        cheap: 15
+        fair: 20
+        expensive: 25
+        very_expensive: 30
+        bubble: 35
+
+    forward_pe:
+      name: "Forward PE"
+      name_en: "Forward P/E Ratio"
+      source: "external"
+      direction: "negative"
+      weight: 0.20
+      unit: "ratio"
+      interpretation: "前瞻估值"
+      thresholds:
+        cheap: 15
+        fair: 18
+        expensive: 22
+        very_expensive: 25
+
+    dividend_yield:
+      name: "股息率"
+      name_en: "Dividend Yield"
+      source: "yahoo"
+      ticker: "SPY"
+      field: "dividendYield"
+      direction: "positive"
+      weight: 0.15
+      unit: "percent"
+      interpretation: "收益支撑"
+
+    buffett_indicator:
+      name: "巴菲特指标"
+      name_en: "Buffett Indicator"
+      source: "calculated"
+      calculation: "Total Market Cap / GDP"
+      direction: "negative"
+      weight: 0.15
+      unit: "percent"
+      interpretation: "市场总体估值水平"
+      thresholds:
+        undervalued: 75
+        fair: 100
+        overvalued: 120
+        significantly_overvalued: 150
+        bubble: 180
+
+# =============================================================================
+# 模块6：亚洲资金流向 (Asia Flow)
+# The Regional Pulse - 亚洲市场脉搏
+# =============================================================================
+asia_flow:
+  name: "亚洲资金"
+  name_en: "Asia Flow"
+  icon: "🌏"
+  description: "港股通、A股、东盟市场脉搏。"
+
+  indicators:
+    northbound_daily:
+      name: "北向净买入(今日)"
+      name_en: "Northbound Flow (Daily)"
+      source: "akshare"
+      function: "stock_hsgt_north_net_flow_in_em"
+      direction: "positive"
+      weight: 0.20
+      unit: "亿元"
+      interpretation: "外资对A股态度"
+      thresholds:
+        strong_buy: 100
+        buy: 50
+        neutral: 0
+        sell: -50
+        strong_sell: -100
+
+    northbound_5day:
+      name: "北向净买入(5日)"
+      name_en: "Northbound Flow (5-Day)"
+      source: "akshare"
+      calculation: "sum_5day"
+      direction: "positive"
+      weight: 0.10
+      unit: "亿元"
+      interpretation: "外资趋势"
+
+    southbound_daily:
+      name: "南向净买入(今日)"
+      name_en: "Southbound Flow (Daily)"
+      source: "akshare"
+      function: "stock_hsgt_south_net_flow_in_em"
+      direction: "positive"
+      weight: 0.20
+      unit: "亿元"
+      interpretation: "内资出海意愿"
+      thresholds:
+        strong_buy: 150
+        buy: 80
+        neutral: 0
+        sell: -50
+
+    southbound_5day:
+      name: "南向净买入(5日)"
+      name_en: "Southbound Flow (5-Day)"
+      source: "akshare"
+      calculation: "sum_5day"
+      direction: "positive"
+      weight: 0.10
+      unit: "亿元"
+      interpretation: "南下趋势"
+
+    hsi:
+      name: "恒生指数"
+      name_en: "Hang Seng Index"
+      source: "yahoo"
+      ticker: "^HSI"
+      direction: "positive"
+      weight: 0.15
+      unit: "index"
+      interpretation: "港股整体"
+
+    hstech:
+      name: "恒生科技"
+      name_en: "Hang Seng Tech Index"
+      source: "yahoo"
+      ticker: "^HSTECH"
+      direction: "positive"
+      weight: 0.10
+      unit: "index"
+      interpretation: "科技风向"
+
+    ah_premium:
+      name: "AH溢价指数"
+      name_en: "A/H Premium Index"
+      source: "akshare"
+      function: "stock_a_ah_premium_em"
+      direction: "negative"  # 溢价高=A股相对港股贵
+      weight: 0.15
+      unit: "index"
+      interpretation: "A股相对港股贵不贵"
+      thresholds:
+        a_expensive: 140
+        neutral: 120
+        a_cheap: 100
+
+# =============================================================================
+# 模块7：加密情绪 (Crypto Sentiment)
+# The Speculation Meter - 投机情绪
+# =============================================================================
+crypto:
+  name: "加密情绪"
+  name_en: "Crypto Sentiment"
+  icon: "₿"
+  description: "加密市场是风险偏好的放大器。"
+
+  indicators:
+    btc_price:
+      name: "BTC价格"
+      name_en: "Bitcoin Price"
+      source: "coingecko"
+      coin_id: "bitcoin"
+      direction: "positive"
+      weight: 0.20
+      unit: "usd"
+      interpretation: "大盘风向"
+
+    btc_24h_change:
+      name: "BTC 24h涨跌"
+      name_en: "BTC 24h Change"
+      source: "coingecko"
+      coin_id: "bitcoin"
+      field: "price_change_percentage_24h"
+      direction: "positive"
+      weight: 0.15
+      unit: "percent"
+      interpretation: "短期动能"
+      thresholds:
+        strong_up: 5
+        up: 2
+        neutral: 0
+        down: -2
+        strong_down: -5
+        crash: -10
+
+    eth_btc_ratio:
+      name: "ETH/BTC比率"
+      name_en: "ETH/BTC Ratio"
+      source: "coingecko"
+      calculation: "eth_price / btc_price"
+      direction: "positive"
+      weight: 0.15
+      unit: "ratio"
+      interpretation: "ETH强=风险偏好高"
+
+    btc_dominance:
+      name: "BTC主导率"
+      name_en: "BTC Dominance"
+      source: "coingecko"
+      endpoint: "global"
+      field: "market_cap_percentage.btc"
+      direction: "negative"  # 主导率高=保守
+      weight: 0.15
+      unit: "percent"
+      interpretation: "主导率高=保守"
+      thresholds:
+        conservative: 55
+        neutral: 50
+        risk_on: 45
+
+    total_volume_24h:
+      name: "24h总成交量"
+      name_en: "24h Total Volume"
+      source: "coingecko"
+      endpoint: "global"
+      field: "total_volume.usd"
+      direction: "positive"
+      weight: 0.15
+      unit: "billion"
+      interpretation: "资金活跃度"
+
+    stablecoin_ratio:
+      name: "稳定币占比"
+      name_en: "Stablecoin Ratio"
+      source: "coingecko"
+      calculation: "stablecoin_mcap / total_mcap"
+      direction: "negative"  # 稳定币占比高=观望
+      weight: 0.10
+      unit: "percent"
+      interpretation: "观望资金"
+
+    fear_greed_index:
+      name: "Fear & Greed Index"
+      name_en: "Crypto Fear & Greed"
+      source: "alternative_me"
+      api_url: "https://api.alternative.me/fng/"
+      direction: "positive"
+      weight: 0.10
+      unit: "index"
+      interpretation: "市场情绪"
+      thresholds:
+        extreme_fear: 25
+        fear: 40
+        neutral: 50
+        greed: 60
+        extreme_greed: 75

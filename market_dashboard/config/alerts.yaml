@@ -1,0 +1,417 @@
+# Market Situation Awareness Dashboard - Alert Rules Configuration
+# 异常警报规则配置
+
+# =============================================================================
+# 警报级别定义
+# =============================================================================
+alert_levels:
+  critical:
+    name: "极高风险"
+    name_en: "Critical"
+    icon: "🔴🔴"
+    color: "#DC143C"
+    priority: 1
+    sound: true
+
+  high:
+    name: "高风险"
+    name_en: "High"
+    icon: "🔴"
+    color: "#FF4500"
+    priority: 2
+    sound: true
+
+  medium:
+    name: "中等风险"
+    name_en: "Medium"
+    icon: "🟡"
+    color: "#FFD700"
+    priority: 3
+    sound: false
+
+  opportunity:
+    name: "机会信号"
+    name_en: "Opportunity"
+    icon: "🟢"
+    color: "#32CD32"
+    priority: 4
+    sound: false
+
+# =============================================================================
+# 🔴🔴 极高风险 (Critical) - 需要立即关注
+# =============================================================================
+critical_alerts:
+  vix_term_structure_inversion:
+    name: "VIX期限结构倒挂"
+    name_en: "VIX Term Structure Inversion"
+    condition:
+      indicator: "structure.vix_term_structure"
+      operator: "<"
+      threshold: 0.95
+    message: "近期比远期更恐慌，极度危险"
+    message_template: "VIX3M/VIX = {value:.2f}，期限结构严重倒挂！"
+
+  negative_gamma_high_vix:
+    name: "负Gamma + 高VIX"
+    name_en: "Negative Gamma with High VIX"
+    condition:
+      type: "compound"
+      logic: "AND"
+      conditions:
+        - indicator: "structure.gex"
+          operator: "<"
+          threshold: 0
+        - indicator: "structure.vix_level"
+          operator: ">"
+          threshold: 25
+    message: "做市商追涨杀跌+恐慌"
+    message_template: "GEX={gex:.1f}B + VIX={vix:.1f}，市场极度脆弱！"
+
+  credit_spread_spike:
+    name: "信用利差飙升"
+    name_en: "Credit Spread Spike"
+    condition:
+      indicator: "liquidity.credit_spread"
+      operator: "daily_change_>"
+      threshold: 20  # bps
+    message: "债市崩盘先兆"
+    message_template: "信用利差日增{change:.0f}bp，债市出现恐慌！"
+
+  net_liquidity_crash:
+    name: "净流动性骤降"
+    name_en: "Net Liquidity Crash"
+    condition:
+      indicator: "liquidity.fed_net_liquidity"
+      operator: "weekly_change_%_<"
+      threshold: -5  # percent
+    message: "资金面断崖"
+    message_template: "Fed净流动性周降{change:.1f}%，流动性危机！"
+
+# =============================================================================
+# 🔴 高风险 (High) - 需要重点关注
+# =============================================================================
+high_alerts:
+  vix_spike:
+    name: "VIX飙升"
+    name_en: "VIX Spike"
+    condition:
+      indicator: "structure.vix_level"
+      operator: ">"
+      threshold: 30
+    message: "市场恐慌"
+    message_template: "VIX={value:.1f}，市场进入恐慌模式"
+
+  yield_curve_resteepening:
+    name: "收益率曲线Re-steep"
+    name_en: "Yield Curve Re-steepening"
+    condition:
+      type: "compound"
+      logic: "AND"
+      conditions:
+        - indicator: "liquidity.yield_curve"
+          operator: "was_inverted"
+          lookback_days: 90
+        - indicator: "liquidity.yield_curve"
+          operator: "weekly_change_>"
+          threshold: 0.20  # 20bp
+    message: "衰退即将兑现"
+    message_template: "10Y-3M周增{change:.0f}bp，倒挂后快速变陡，衰退风险上升！"
+
+  northbound_retreat:
+    name: "北向大撤退"
+    name_en: "Northbound Massive Outflow"
+    condition:
+      indicator: "asia_flow.northbound_daily"
+      operator: "<"
+      threshold: -100  # 亿元
+    message: "外资出逃"
+    message_template: "北向净流出{value:.0f}亿元，外资加速撤离！"
+
+  audjpy_crash:
+    name: "AUD/JPY暴跌"
+    name_en: "AUD/JPY Crash"
+    condition:
+      indicator: "canaries.audjpy"
+      operator: "daily_change_%_<"
+      threshold: -1.5
+    message: "全球Risk-Off"
+    message_template: "AUD/JPY日跌{change:.2f}%，全球风险情绪恶化！"
+
+  btc_crash:
+    name: "BTC崩盘"
+    name_en: "Bitcoin Crash"
+    condition:
+      indicator: "crypto.btc_24h_change"
+      operator: "<"
+      threshold: -10
+    message: "投机资金撤离"
+    message_template: "BTC 24h跌{value:.1f}%，风险资产遭抛售！"
+
+  credit_spread_elevated:
+    name: "信用利差走阔"
+    name_en: "Credit Spread Widening"
+    condition:
+      indicator: "liquidity.credit_spread"
+      operator: ">"
+      threshold: 400  # bps
+    message: "债市压力上升"
+    message_template: "HYG-LQD利差={value:.0f}bp，信用风险升高"
+
+# =============================================================================
+# 🟡 中等风险 (Medium) - 需要留意
+# =============================================================================
+medium_alerts:
+  breadth_divergence:
+    name: "顶背离"
+    name_en: "Breadth Divergence"
+    condition:
+      type: "divergence"
+      price_indicator: "canaries.hyg"  # 用HYG代理SPY
+      breadth_indicator: "breadth.pct_above_50ma"
+      price_direction: "new_high"
+      breadth_direction: "declining"
+      lookback_days: 20
+    message: "内部瓦解"
+    message_template: "指数创新高但50MA%持续下降，市场内部走弱"
+
+  dxy_spike:
+    name: "美元急升"
+    name_en: "Dollar Spike"
+    condition:
+      indicator: "canaries.dxy"
+      operator: "daily_change_%_>"
+      threshold: 1.0
+    message: "流动性收紧"
+    message_template: "美元指数日涨{change:.2f}%，全球流动性收紧"
+
+  erp_low:
+    name: "ERP过低"
+    name_en: "Low Equity Risk Premium"
+    condition:
+      indicator: "valuation.equity_risk_premium"
+      operator: "<"
+      threshold: 1.0
+    message: "股票太贵"
+    message_template: "ERP={value:.2f}%，股票相对债券吸引力极低"
+
+  real_rate_spike:
+    name: "实际利率飙升"
+    name_en: "Real Rate Spike"
+    condition:
+      indicator: "liquidity.real_rate"
+      operator: "weekly_change_>"
+      threshold: 0.15  # 15bp
+    message: "科技股承压"
+    message_template: "10Y TIPS周增{change:.0f}bp，成长股估值压力上升"
+
+  vix_term_warning:
+    name: "VIX期限结构预警"
+    name_en: "VIX Term Structure Warning"
+    condition:
+      indicator: "structure.vix_term_structure"
+      operator: "<"
+      threshold: 1.02
+    message: "接近倒挂"
+    message_template: "VIX3M/VIX={value:.2f}，接近倒挂临界点"
+
+  concentration_risk:
+    name: "头部集中风险"
+    name_en: "Market Concentration Risk"
+    condition:
+      indicator: "breadth.spy_rsp_ratio"
+      operator: "percentile_>"
+      threshold: 95
+      lookback_days: 252
+    message: "少数股票撑场"
+    message_template: "SPY/RSP比率处于{percentile:.0f}%分位，市场高度集中"
+
+  cape_elevated:
+    name: "CAPE过高"
+    name_en: "Elevated CAPE"
+    condition:
+      indicator: "valuation.cape_ratio"
+      operator: ">"
+      threshold: 32
+    message: "长期回报堪忧"
+    message_template: "Shiller CAPE={value:.1f}，历史高位区间"
+
+# =============================================================================
+# 🟢 机会信号 (Opportunity) - 潜在买入机会
+# =============================================================================
+opportunity_alerts:
+  dix_divergence:
+    name: "背离抄底"
+    name_en: "DIX Divergence Buy Signal"
+    condition:
+      type: "compound"
+      logic: "AND"
+      conditions:
+        - indicator: "canaries.hyg"  # SPY代理
+          operator: "daily_change_%_<"
+          threshold: -0.5
+        - indicator: "structure.dix"
+          operator: ">"
+          threshold: 45
+    message: "机构暗中吸筹"
+    message_template: "市场下跌但DIX={dix:.1f}%上升，机构可能在吸筹"
+
+  extreme_fear:
+    name: "极度恐慌"
+    name_en: "Extreme Fear Signal"
+    condition:
+      type: "compound"
+      logic: "AND"
+      conditions:
+        - indicator: "structure.vix_level"
+          operator: ">"
+          threshold: 35
+        - indicator: "structure.put_call_ratio"
+          operator: ">"
+          threshold: 1.1
+    message: "反向指标，可能见底"
+    message_template: "VIX={vix:.1f} + P/C={pc:.2f}，极度恐慌往往是底部"
+
+  southbound_surge:
+    name: "南向大抄底"
+    name_en: "Southbound Surge"
+    condition:
+      indicator: "asia_flow.southbound_daily"
+      operator: ">"
+      threshold: 150
+    message: "内资看好港股"
+    message_template: "南向净买入{value:.0f}亿元，内资大举南下"
+
+  mcclellan_oversold:
+    name: "McClellan超卖"
+    name_en: "McClellan Extreme Oversold"
+    condition:
+      indicator: "breadth.mcclellan_oscillator"
+      operator: "<"
+      threshold: -100
+    message: "短期反弹机会"
+    message_template: "McClellan={value:.0f}，严重超卖，反弹概率上升"
+
+  crypto_fear_extreme:
+    name: "加密极度恐慌"
+    name_en: "Crypto Extreme Fear"
+    condition:
+      indicator: "crypto.fear_greed_index"
+      operator: "<"
+      threshold: 20
+    message: "加密市场恐慌见底"
+    message_template: "Fear & Greed={value:.0f}，极度恐慌"
+
+  northbound_surge:
+    name: "北向大买入"
+    name_en: "Northbound Surge"
+    condition:
+      indicator: "asia_flow.northbound_daily"
+      operator: ">"
+      threshold: 100
+    message: "外资大举加仓"
+    message_template: "北向净买入{value:.0f}亿元，外资积极做多"
+
+  small_cap_strength:
+    name: "小盘股走强"
+    name_en: "Small Cap Strength"
+    condition:
+      indicator: "breadth.iwm_spy_ratio"
+      operator: "weekly_change_%_>"
+      threshold: 2.0
+    message: "风险偏好回升"
+    message_template: "IWM/SPY比率周涨{change:.2f}%，小盘股领涨"
+
+# =============================================================================
+# 复合警报规则 - 多指标联动
+# =============================================================================
+compound_alerts:
+  liquidity_divergence:
+    name: "流动性背离"
+    name_en: "Liquidity Divergence"
+    level: "high"
+    condition:
+      type: "divergence"
+      conditions:
+        - indicator: "canaries.hyg"
+          direction: "up"
+          lookback_days: 20
+        - indicator: "liquidity.fed_net_liquidity"
+          direction: "down"
+          lookback_days: 20
+    message: "标普涨但流动性跌，无油之车"
+    message_template: "市场上涨但Fed净流动性下降，背离警告！"
+
+  risk_off_cascade:
+    name: "Risk-Off连锁"
+    name_en: "Risk-Off Cascade"
+    level: "critical"
+    condition:
+      type: "count"
+      min_triggers: 3
+      conditions:
+        - indicator: "canaries.audjpy"
+          operator: "daily_change_%_<"
+          threshold: -1.0
+        - indicator: "canaries.copper_gold_ratio"
+          operator: "daily_change_%_<"
+          threshold: -1.0
+        - indicator: "crypto.btc_24h_change"
+          operator: "<"
+          threshold: -5
+        - indicator: "structure.vix_level"
+          operator: ">"
+          threshold: 25
+        - indicator: "canaries.hyg"
+          operator: "daily_change_%_<"
+          threshold: -1.0
+    message: "多资产同时Risk-Off"
+    message_template: "{count}个风险指标同时亮红灯，全面避险模式！"
+
+  goldilocks:
+    name: "金发姑娘环境"
+    name_en: "Goldilocks Environment"
+    level: "opportunity"
+    condition:
+      type: "count"
+      min_triggers: 4
+      conditions:
+        - indicator: "liquidity.fed_net_liquidity"
+          operator: "weekly_change_%_>"
+          threshold: 0
+        - indicator: "structure.vix_level"
+          operator: "<"
+          threshold: 18
+        - indicator: "breadth.pct_above_50ma"
+          operator: ">"
+          threshold: 60
+        - indicator: "canaries.audjpy"
+          operator: "weekly_change_%_>"
+          threshold: 0
+        - indicator: "structure.vix_term_structure"
+          operator: ">"
+          threshold: 1.05
+    message: "流动性+情绪+广度均健康"
+    message_template: "多项指标显示市场处于健康状态，Risk-On环境"
+
+# =============================================================================
+# 警报配置
+# =============================================================================
+alert_settings:
+  # 警报刷新频率（秒）
+  refresh_interval: 60
+
+  # 同一警报的冷却时间（分钟）
+  cooldown_minutes: 30
+
+  # 最大同时显示警报数
+  max_display_alerts: 10
+
+  # 历史警报保留天数
+  history_retention_days: 30
+
+  # 是否发送通知
+  notifications:
+    enabled: false
+    channels:
+      - email
+      - telegram

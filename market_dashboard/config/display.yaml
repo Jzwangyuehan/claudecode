@@ -1,0 +1,327 @@
+# Market Situation Awareness Dashboard - Display Configuration
+# 显示配置文件
+
+# =============================================================================
+# 页面基础配置
+# =============================================================================
+page:
+  title: "Market Situation Awareness Dashboard"
+  title_cn: "市场态势感知系统"
+  icon: "🎯"
+  layout: "wide"
+  initial_sidebar_state: "collapsed"
+
+# =============================================================================
+# 刷新配置
+# =============================================================================
+refresh:
+  # 自动刷新间隔（秒）
+  auto_refresh_interval: 300  # 5分钟
+  # 是否启用自动刷新
+  auto_refresh_enabled: true
+  # 数据缓存时间（秒）
+  cache_ttl: 60
+
+# =============================================================================
+# 颜色主题
+# =============================================================================
+colors:
+  # 信号灯颜色
+  traffic_lights:
+    green: "#00C853"      # 正面/安全
+    yellow: "#FFD600"     # 中性/警惕
+    red: "#FF1744"        # 负面/危险
+    gray: "#9E9E9E"       # 无数据
+
+  # 背景色
+  background:
+    card: "#1E1E1E"
+    card_hover: "#2D2D2D"
+    alert_critical: "#3D0A0A"
+    alert_high: "#3D1A0A"
+    alert_medium: "#3D3D0A"
+    alert_opportunity: "#0A3D0A"
+
+  # 文字颜色
+  text:
+    primary: "#FFFFFF"
+    secondary: "#B0B0B0"
+    muted: "#666666"
+
+  # Sparkline颜色
+  sparkline:
+    up: "#00C853"
+    down: "#FF1744"
+    neutral: "#B0B0B0"
+
+# =============================================================================
+# 信号灯阈值（Z-Score）
+# =============================================================================
+signal_thresholds:
+  # 正向指标（越高越好）
+  positive:
+    green: 0.5      # Z-Score > 0.5 = 绿灯
+    yellow_upper: 0.5
+    yellow_lower: -0.5
+    red: -0.5       # Z-Score < -0.5 = 红灯
+
+  # 负向指标（越低越好）
+  negative:
+    green: -0.5     # Z-Score < -0.5 = 绿灯
+    yellow_upper: 0.5
+    yellow_lower: -0.5
+    red: 0.5        # Z-Score > 0.5 = 红灯
+
+# =============================================================================
+# Sparkline配置
+# =============================================================================
+sparkline:
+  # Unicode字符映射
+  chars: "▁▂▃▄▅▆▇█"
+  # 默认显示天数
+  default_days: 7
+  # 最大显示天数
+  max_days: 30
+  # 宽度（字符数）
+  width: 7
+
+# =============================================================================
+# 模块显示顺序和布局
+# =============================================================================
+modules:
+  # 顶部综合态势一览（横向排列）
+  overview:
+    enabled: true
+    height: 100
+    modules:
+      - id: "liquidity"
+        name: "流动性"
+        icon: "💧"
+        width: 1
+      - id: "structure"
+        name: "结构"
+        icon: "🔧"
+        width: 1
+      - id: "breadth"
+        name: "广度"
+        icon: "📈"
+        width: 1
+      - id: "canaries"
+        name: "金丝雀"
+        icon: "🦅"
+        width: 1
+      - id: "valuation"
+        name: "估值"
+        icon: "⚖️"
+        width: 1
+      - id: "asia_flow"
+        name: "亚洲"
+        icon: "🌏"
+        width: 1
+      - id: "crypto"
+        name: "加密"
+        icon: "₿"
+        width: 1
+
+  # 详细面板布局（2x3网格）
+  detail_panels:
+    row1:
+      - id: "liquidity"
+        col_span: 1
+      - id: "structure"
+        col_span: 1
+    row2:
+      - id: "breadth"
+        col_span: 1
+      - id: "canaries"
+        col_span: 1
+    row3:
+      - id: "valuation"
+        col_span: 1
+      - id: "asia_crypto"  # 亚洲+加密合并
+        col_span: 1
+
+# =============================================================================
+# 卡片显示配置
+# =============================================================================
+cards:
+  # 模块卡片
+  module_card:
+    show_sparkline: true
+    show_trend_arrow: true
+    show_percentile: false
+    decimal_places: 2
+
+  # 指标行
+  indicator_row:
+    show_value: true
+    show_unit: true
+    show_signal: true
+    show_sparkline: true
+    compact_mode: false
+
+# =============================================================================
+# 警报面板配置
+# =============================================================================
+alert_panel:
+  # 位置
+  position: "top"  # top, bottom, sidebar
+  # 最大显示条数
+  max_alerts: 5
+  # 是否显示时间戳
+  show_timestamp: true
+  # 是否可折叠
+  collapsible: true
+  # 默认展开
+  default_expanded: true
+
+# =============================================================================
+# 底部总结配置
+# =============================================================================
+summary:
+  enabled: true
+  # AI生成总结（需要API）
+  ai_generated: false
+  # 模板化总结
+  template_based: true
+  # 显示关键数据点数量
+  key_points: 5
+
+# =============================================================================
+# 导出配置
+# =============================================================================
+export:
+  # 支持的格式
+  formats:
+    - pdf
+    - html
+    - markdown
+  # 晨报模板
+  morning_report:
+    include_charts: true
+    include_alerts: true
+    include_summary: true
+    language: "cn"  # cn, en, both
+
+# =============================================================================
+# 图表配置
+# =============================================================================
+charts:
+  # Plotly主题
+  theme: "plotly_dark"
+  # 默认高度
+  default_height: 300
+  # 动画
+  animation: false
+  # 工具栏
+  toolbar:
+    enabled: true
+    position: "top"
+
+# =============================================================================
+# 数字格式化
+# =============================================================================
+number_format:
+  # 大数字缩写
+  abbreviate_large_numbers: true
+  abbreviations:
+    trillion: "T"
+    billion: "B"
+    million: "M"
+    thousand: "K"
+
+  # 货币格式
+  currency:
+    usd: "$"
+    cny: "¥"
+
+  # 百分比格式
+  percentage:
+    decimal_places: 2
+    suffix: "%"
+
+  # 基点格式
+  basis_points:
+    suffix: "bp"
+
+# =============================================================================
+# 响应式配置
+# =============================================================================
+responsive:
+  # 移动端断点
+  mobile_breakpoint: 768
+  # 平板断点
+  tablet_breakpoint: 1024
+  # 移动端简化显示
+  mobile_simplified: true
+
+# =============================================================================
+# 国际化
+# =============================================================================
+i18n:
+  default_language: "cn"
+  supported_languages:
+    - cn
+    - en
+  # 数字本地化
+  localize_numbers: true
+
+# =============================================================================
+# 指标单位显示
+# =============================================================================
+units:
+  trillion:
+    cn: "万亿"
+    en: "T"
+  billion:
+    cn: "亿"
+    en: "B"
+  million:
+    cn: "百万"
+    en: "M"
+  percent:
+    cn: "%"
+    en: "%"
+  basis_points:
+    cn: "bp"
+    en: "bp"
+  ratio:
+    cn: ""
+    en: ""
+  index:
+    cn: "点"
+    en: "pts"
+  usd:
+    cn: "美元"
+    en: "USD"
+
+# =============================================================================
+# 趋势箭头配置
+# =============================================================================
+trend_arrows:
+  strong_up: "↑↑"
+  up: "↑"
+  flat: "→"
+  down: "↓"
+  strong_down: "↓↓"
+  thresholds:
+    strong: 2.0   # 标准差
+    normal: 0.5
+
+# =============================================================================
+# 时间显示格式
+# =============================================================================
+datetime_format:
+  date: "%Y-%m-%d"
+  time: "%H:%M"
+  datetime: "%Y-%m-%d %H:%M"
+  relative: true  # 显示"5分钟前"等
+
+# =============================================================================
+# 调试模式
+# =============================================================================
+debug:
+  enabled: false
+  show_raw_data: false
+  show_api_calls: false
+  log_level: "INFO"
